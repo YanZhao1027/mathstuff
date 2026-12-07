@@ -1,0 +1,138 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,booktabs}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={An Elementary Closed Form for the Terminal Square of a Grid Walk with Random Walls},pdfauthor={Molin and GPT 6.2}}
+\newcommand{\AND}{\mathbin{\&}}
+\newcommand{\OR}{\mathbin{|}}
+\newcommand{\XOR}{\mathbin{\oplus}}
+\newcommand{\fl}[1]{\left\lfloor #1\right\rfloor}
+\title{An Elementary Closed Form for the Terminal Square\\of a Grid Walk with Random Walls}
+\author{Molin \and GPT 6.2}
+\date{}
+\begin{document}
+\maketitle
+\begin{abstract}
+A self-avoiding walk starts at the upper-left square of an \(n\times n\) grid. Before each move, a uniformly chosen internal edge becomes a wall, subject to preserving at least one move. The walker then chooses uniformly among the available neighbors. We give a fixed-length elementary expression for the probability of terminating at any prescribed square. The proof replaces each random step by an equiprobable record and uses integer digit operations to count the valid records ending at the target. For a \(3\times3\) grid, the probability of terminating at the center is \(178547/3175200\).
+\end{abstract}
+
+\section{Process and uniform records}
+A square can be painted only once. The initial square is \((1,1)\), and a move paints an orthogonally adjacent unpainted square across an edge without a wall. After painting a square, we select a wall uniformly from the unblocked internal edges whose removal leaves an available move, then select an available move uniformly. If either selection has an empty choice set, the current square is terminal. Denote the terminal distribution by \(P_n(i,j)\).
+
+Let \(N=n^2\), \(m=2n(n-1)\) and \(T=N-1\). For \(n=1\), \(P_1(1,1)=1\). For \(n\ge2\), replace each wall selection by a uniformly chosen ordered pair \((a,b)\) of distinct open internal edges. If adding \(a\) leaves a move, add \(a\). Otherwise add \(b\). When there are at least two moves before the wall selection, all edges are legal. When there is one move, its edge is the unique forbidden edge. If \(s\) edges are open, a legal edge in this second case is selected with probability
+\[
+  \frac1s+\frac1{s(s-1)}=\frac1{s-1}.
+\]
+Independently choose one of the \(24\) permutations of the four directions uniformly and take the first available direction. The restriction of a uniform permutation to the available directions puts each direction first with equal probability.
+
+Continue these selections through \(T\) rounds, with the position held fixed at a square that has no available move. In these extra rounds, the rule adds \(b\). Adding a wall cannot reopen a move. Before round \(t+1\), \(0\le t<T\), there are \(m-t\) open edges. Their minimum over these rounds is \((n-1)^2+1\ge2\). Thus a live round always has a legal wall and every padded sequence of choices has probability
+\[
+ \left(\prod_{t=0}^{T-1}24(m-t)(m-t-1)\right)^{-1}.
+\]
+If all \(T\) moves occur, every square has been painted, so the final square in the sequence is terminal in this case as well.
+
+\section{Closed form}
+Number the squares from \(0\) in row-major order. Let \(v=(i-1)n+j-1\). Write \(C,V,W\) for the current square, painted squares, and walls, represented as bit masks. For each of the \(N\) squares, reserve a horizontal edge to its right and a vertical edge below it. In \(W\) the horizontal edges occupy the low \(N\) bits, and the vertical edges the next \(N\) bits. Boundary-crossing edges are invalid.
+
+Set
+\[
+ B=2^{8N+8},\qquad Q=B^{T+1},\qquad
+ g=\frac{Q-1}{B-1},\qquad U_0=\frac{Q^Q-1}{Q-1},
+ \qquad U=gU_0,\qquad U_f=B^T U_0.
+\]
+A base-\(B\) digit contains one state and its two candidate wall masks and direction permutation index. The fields run from low to high bits as follows.
+\[
+\begin{array}{c|rrrrrr}
+ \text{Field}&C&V&W&a&b&q\\ \hline
+ \text{Width}&N&N&2N&2N&2N&5
+\end{array}
+\]
+The three upper padding bits can take any values. The last digit of a record carries the final state, with its choice fields unconstrained.
+The integer
+\[
+ A=\frac{(Q-2)Q^{Q+1}+Q}{(Q-1)^2}
+\]
+has base-\(Q\) digits \(0,1,\ldots,Q-1\) from low to high. This follows by differentiating a finite geometric sum and multiplying by its argument. As \(Q=B^{T+1}\), each base-\(Q\) digit of \(A\) is one candidate record of \(T+1\) base-\(B\) digits.
+
+Write \(\AND,\OR,\XOR\) for integer bitwise operations, and \(x\setminus y=x-(x\AND y)\). Fields of offset \(o\) and width \(\ell\) are extracted simultaneously from all record digits by
+\[
+ X_{o,\ell}=\fl{A/2^o}\AND ((2^\ell-1)U).
+\]
+Here and below, capital letters denoting fields may stand for the corresponding packed integers. A packed nonzero test is
+\[
+ \eta(X)=\frac{(X+(B/2-1)U)\AND((B/2)U)}{B/2}.
+\]
+For inputs whose base-\(B\) digits are less than \(B/2\), the addition stays within each digit and sets the \(B/2\) bit exactly when that digit is nonzero. Put \(E_v=U-\eta(C\XOR(2^vU))\).
+
+Let \(Z\) be the packed error flag specified in Section~\ref{sec:errors}. Each digit of \(Z\) is zero or one. Define \(F=U_f\setminus\eta(gZ)\). Then
+\begin{equation}\label{eq:answer}
+ \boxed{\displaystyle
+ P_n(i,j)=
+ \frac{\bigl((F\AND E_v)/B^T\bigr)\bmod (Q-1)}
+      {\bigl(F/B^T\bigr)\bmod (Q-1)}.}
+\end{equation}
+
+\section{Validation with fixed-length arithmetic}\label{sec:errors}
+At digits selected by \(U_0\), flag any failure of the initial conditions \(C=V=1,\ W=0\). At digits selected by \(U-U_f\), flag an invalid choice or any mismatch between the predicted next state and the actual next state. Combine the two flags by bitwise OR. The following rules specify all these tests.
+
+For the board masks, let
+\[
+ M=2^N-1,\qquad R=2^{n-1}\frac{2^N-1}{2^n-1},\qquad
+ D=2^N-2^{N-n}.
+\]
+Here \(R\) selects the rightmost column and \(D\) the bottom row. The valid edge mask is \((M\setminus R)+2^N(M\setminus D)\). Each of \(a,b\) must select one valid open edge, and the two masks must differ. A single-bit mask \(x\) satisfies \(x\ne0\) and \(x\AND(x-1)=0\). The choice \(q\) must be in \(\{0,\ldots,23\}\), using lexicographic order on the permutations of right, left, down, up.
+
+For a proposed wall mask with horizontal and vertical parts \(H,J\), compute the following four destination masks and remove \(V\) from each.
+\[
+\begin{array}{cl}
+\toprule
+\text{Direction}&\text{Destination before excluding painted squares}\\
+\midrule
+\text{Right}&2(C\setminus(R\OR H))\\
+\text{Left}&\fl{C/2}\setminus(R\OR H)\\
+\text{Down}&2^n(C\setminus(D\OR J))\\
+\text{Up}&\fl{C/2^n}\setminus J\\
+\bottomrule
+\end{array}
+\]
+Use the table first with \(W\OR a\). If its four available destination masks are zero, set \(W'=W\OR b\). In the other case set \(W'=W\OR a\). Apply the table with \(W'\), and let \(C'\) be the first nonzero destination in the order specified by \(q\), or \(C\) when all four are zero. The predicted next state is \((C',V\OR C',W')\). A default prediction can be assigned for invalid \(q\), since that choice already raises an error flag.
+
+For clarity, these rules can all be applied to packed integers in a fixed number of operations. Broadcast an \(\ell\)-bit constant \(c\) as \(cU\). A right shift of \(s\) bits within an \(\ell\)-bit field is a global shift followed by masking with \((2^{\ell-s}-1)U\), for \(0\le s\le\ell\). Left shifts can be truncated to their output width. A digit immediately above the current one is accessed by division by \(B\) and taking the floor. Field equality is tested by XOR followed by \(U-\eta(\cdot)\). To compute \(x-1\) modulo \(2^\ell\) within each digit, add \((2^\ell-1)U\) and mask with \((2^\ell-1)U\), so a zero digit never borrows from another digit. Given a packed flag \(I\) with digits zero or one, the digitwise choice between two fields \(X,Y\) of width \(\ell\) is
+\[
+ (X\AND ((2^\ell-1)I))\OR (Y\setminus ((2^\ell-1)I)).
+\]
+Testing the \(24\) possible values of \(q\) requires a fixed number of equality tests and selections. These operations apply even to digits of invalid records. Every record with no initial or transition error starts with a valid state and follows the specified transitions, so valid states at all later digits follow by induction.
+
+\section{Proof of the formula and elementary status}
+Multiplication of \(Z\) by \(g\) adds a window of \(T+1\) consecutive error flags into each digit. These sums are at most \(T+1<B/2\), so there are no carries. At each record's last digit this window covers exactly that record. Consequently \(F\) has last-digit flag one precisely for valid records. The initial-state check fixes at least one bit and hence at most \(Q/2<Q-1\) candidate records pass. After division by \(B^T\), every flag has weight \(Q^k\) for some integer \(k\ge0\). Reducing modulo \(Q-1\) therefore returns the exact count. The numerator restricts this count to the terminal square \(v\). Every padded sequence of choices gives exactly one sequence of states. The unused fields and padding bits multiply each sequence count by the same factor. Equation~\eqref{eq:answer} now follows from the equal probabilities proved above.
+
+For nonnegative integers, bitwise AND can be replaced by a fixed arithmetic term in addition, subtraction, multiplication, integer division and exponentiation, by Theorem A.1 of \cite{shunia-prunescu}. OR and XOR follow from \(x+y-(x\AND y)\) and \(x+y-2(x\AND y)\), respectively. Remainder follows from integer division. For integer \(a\ge0,\ d\ge1\), the floor in integer division can itself be replaced by real elementary functions:
+\[
+ x=\frac{a+1/2}{d},\qquad
+ \fl{a/d}=x-\frac12-\frac1\pi
+ \arctan\bigl(\tan(\pi(x-\tfrac12))\bigr).
+\]
+Indeed \(x\) lies strictly inside the same unit interval as \(a/d\), and the principal arctangent subtracts the appropriate multiple of \(\pi\). Substituting these identities gives an elementary expression of fixed length in \(n,i,j\), on the integer domain in question. The packed construction requires integers with on the order of \(Q\log Q\) bits.
+
+\section{Small grids}
+Direct enumeration with rational weights gives
+\[
+ \bigl(P_2(i,j)\bigr)=
+ \begin{pmatrix}0&1/4\\1/4&1/2\end{pmatrix}.
+\]
+\[
+ 40236134400\bigl(P_3(i,j)\bigr)=
+ \begin{pmatrix}
+ 0&3809271667&7396760375\\
+ 3809271667&2262547584&3907868524\\
+ 7396760375&3907868524&7745785684
+ \end{pmatrix}.
+\]
+In addition, reflection across the main diagonal implies \(P_n(i,j)=P_n(j,i)\). For \(n\ge2\) the first move always occurs, and a square can never be painted twice, so \(P_n(1,1)=0\).
+
+\begin{thebibliography}{1}
+\bibitem{shunia-prunescu}
+J. M. Shunia and M. Prunescu, \emph{Short Recurrences and Straight-Line Programs for Primes}, Theorem A.1.
+\href{https://arxiv.org/abs/2610.13365}{arXiv:2610.13365}, 2026.
+\end{thebibliography}
+\end{document}
